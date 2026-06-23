@@ -1,0 +1,12 @@
+/target/
+**/target/
+.env
+.env.*
+!.env.example
+.blog_token
+.sqlx/
+Cargo.lock
+blog-wasm/pkg/
+.DS_Store
+.idea/
+.vscode/
