@@ -1,35 +1,39 @@
-use actix_web::{dev::ServiceRequest, error, web, Error, HttpMessage};
-use actix_web_httpauth::extractors::bearer::BearerAuth;
+use actix_web::{http::header, HttpRequest};
 
-use crate::infrastructure::jwt::JwtService;
+use crate::{
+    domain::error::{AppError, AppResult},
+    infrastructure::jwt::JwtService,
+};
 
 #[derive(Debug, Clone)]
 pub struct AuthenticatedUser {
     pub user_id: i64,
-    pub username: String,
 }
 
-pub async fn jwt_validator(
-    request: ServiceRequest,
-    credentials: BearerAuth,
-) -> Result<ServiceRequest, (Error, ServiceRequest)> {
-    let Some(jwt_service) = request
-        .app_data::<web::Data<JwtService>>()
-        .map(|service_data| service_data.get_ref().clone()) else {
-        return Err((error::ErrorUnauthorized("JWT service is missing"), request));
-    };
+pub fn authenticated_user_from_request(
+    http_request: &HttpRequest,
+    jwt_service: &JwtService,
+) -> AppResult<AuthenticatedUser> {
+    let token = bearer_token_from_request(http_request)?;
+    let claims = jwt_service.verify_token(token)?;
 
-    match jwt_service.verify_token(credentials.token()) {
-        Ok(claims) => {
-            request.extensions_mut().insert(AuthenticatedUser {
-                user_id: claims.user_id,
-                username: claims.username,
-            });
-            Ok(request)
-        }
-        Err(error) => {
-            tracing::warn!(error = %error, "invalid JWT token");
-            Err((error::ErrorUnauthorized("invalid token"), request))
-        }
-    }
+    Ok(AuthenticatedUser {
+        user_id: claims.user_id,
+    })
+}
+
+fn bearer_token_from_request(http_request: &HttpRequest) -> AppResult<&str> {
+    let authorization_header = http_request
+        .headers()
+        .get(header::AUTHORIZATION)
+        .ok_or(AppError::InvalidCredentials)?;
+
+    let authorization_value = authorization_header
+        .to_str()
+        .map_err(|_| AppError::InvalidCredentials)?;
+
+    authorization_value
+        .strip_prefix("Bearer ")
+        .filter(|token| !token.trim().is_empty())
+        .ok_or(AppError::InvalidCredentials)
 }

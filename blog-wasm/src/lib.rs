@@ -124,7 +124,11 @@ mod wasm_app {
             to_js_value(&auth_response)
         }
 
-        pub async fn login(&mut self, username: String, password: String) -> Result<JsValue, JsValue> {
+        pub async fn login(
+            &mut self,
+            username: String,
+            password: String,
+        ) -> Result<JsValue, JsValue> {
             validate_not_empty(&username, "username")?;
             validate_not_empty(&password, "password")?;
 
@@ -142,16 +146,21 @@ mod wasm_app {
         }
 
         pub async fn load_posts(&self) -> Result<JsValue, JsValue> {
-            let response = Request::get(&format!("{}/api/posts?limit=50&offset=0", self.server_url))
-                .send()
-                .await
-                .map_err(js_error)?;
+            let response =
+                Request::get(&format!("{}/api/posts?limit=50&offset=0", self.server_url))
+                    .send()
+                    .await
+                    .map_err(js_error)?;
 
             let posts_response: ListPostsResponse = parse_json_response(response).await?;
             to_js_value(&posts_response)
         }
 
-        pub async fn create_post(&self, title: String, content: String) -> Result<JsValue, JsValue> {
+        pub async fn create_post(
+            &self,
+            title: String,
+            content: String,
+        ) -> Result<JsValue, JsValue> {
             validate_not_empty(&title, "title")?;
             validate_not_empty(&content, "content")?;
 
@@ -231,7 +240,9 @@ mod wasm_app {
 
     fn validate_not_empty(value: &str, field_name: &str) -> Result<(), JsValue> {
         if value.trim().is_empty() {
-            return Err(JsValue::from_str(&format!("{field_name} must not be empty")));
+            return Err(JsValue::from_str(&format!(
+                "{field_name} must not be empty"
+            )));
         }
 
         Ok(())
@@ -261,11 +272,14 @@ mod wasm_app {
     }
 
     fn local_storage() -> Result<Option<web_sys::Storage>, JsValue> {
-        let window = web_sys::window().ok_or_else(|| JsValue::from_str("window is not available"))?;
+        let window =
+            web_sys::window().ok_or_else(|| JsValue::from_str("window is not available"))?;
         window.local_storage()
     }
 
-    fn to_js_value<SerializableValue: Serialize>(value: &SerializableValue) -> Result<JsValue, JsValue> {
+    fn to_js_value<SerializableValue: Serialize>(
+        value: &SerializableValue,
+    ) -> Result<JsValue, JsValue> {
         serde_wasm_bindgen::to_value(value).map_err(js_error)
     }
 

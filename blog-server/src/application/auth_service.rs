@@ -66,7 +66,9 @@ impl AuthService {
 
 fn validate_auth_fields(username: &str, password: &str) -> AppResult<()> {
     if username.trim().is_empty() {
-        return Err(AppError::Validation("username must not be empty".to_string()));
+        return Err(AppError::Validation(
+            "username must not be empty".to_string(),
+        ));
     }
 
     if password.len() < 6 {

@@ -144,7 +144,10 @@ fn normalize_grpc_endpoint(server_url: &str) -> String {
     }
 }
 
-fn authenticated_request<RequestMessage>(message: RequestMessage, token: Option<&str>) -> Result<Request<RequestMessage>, BlogClientError> {
+fn authenticated_request<RequestMessage>(
+    message: RequestMessage,
+    token: Option<&str>,
+) -> Result<Request<RequestMessage>, BlogClientError> {
     let token = token.ok_or(BlogClientError::MissingToken)?;
     let mut request = Request::new(message);
     let metadata_value: MetadataValue<_> = format!("Bearer {token}").parse()?;
@@ -154,7 +157,9 @@ fn authenticated_request<RequestMessage>(message: RequestMessage, token: Option<
     Ok(request)
 }
 
-fn auth_response_from_proto(response: proto::AuthResponse) -> Result<AuthResponse, BlogClientError> {
+fn auth_response_from_proto(
+    response: proto::AuthResponse,
+) -> Result<AuthResponse, BlogClientError> {
     let user = response.user.ok_or(BlogClientError::MissingResponseData)?;
 
     Ok(AuthResponse {

@@ -7,7 +7,6 @@ license.workspace = true
 [dependencies]
 actix-cors.workspace = true
 actix-web.workspace = true
-actix-web-httpauth.workspace = true
 anyhow.workspace = true
 argon2.workspace = true
 chrono.workspace = true

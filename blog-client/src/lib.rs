@@ -4,11 +4,7 @@ pub mod http_client;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{
-    error::BlogClientError,
-    grpc_client::GrpcBlogClient,
-    http_client::HttpBlogClient,
-};
+use crate::{error::BlogClientError, grpc_client::GrpcBlogClient, http_client::HttpBlogClient};
 
 #[derive(Debug, Clone)]
 pub enum Transport {
@@ -143,10 +139,22 @@ impl BlogClient {
         Ok(response)
     }
 
-    pub async fn create_post(&mut self, title: &str, content: &str) -> Result<Post, BlogClientError> {
+    pub async fn create_post(
+        &mut self,
+        title: &str,
+        content: &str,
+    ) -> Result<Post, BlogClientError> {
         match (&mut self.http_client, &mut self.grpc_client) {
-            (Some(client), None) => client.create_post(self.token.as_deref(), title, content).await,
-            (None, Some(client)) => client.create_post(self.token.as_deref(), title, content).await,
+            (Some(client), None) => {
+                client
+                    .create_post(self.token.as_deref(), title, content)
+                    .await
+            }
+            (None, Some(client)) => {
+                client
+                    .create_post(self.token.as_deref(), title, content)
+                    .await
+            }
             _ => Err(BlogClientError::InvalidTransport),
         }
     }
@@ -166,8 +174,16 @@ impl BlogClient {
         content: &str,
     ) -> Result<Post, BlogClientError> {
         match (&mut self.http_client, &mut self.grpc_client) {
-            (Some(client), None) => client.update_post(self.token.as_deref(), post_id, title, content).await,
-            (None, Some(client)) => client.update_post(self.token.as_deref(), post_id, title, content).await,
+            (Some(client), None) => {
+                client
+                    .update_post(self.token.as_deref(), post_id, title, content)
+                    .await
+            }
+            (None, Some(client)) => {
+                client
+                    .update_post(self.token.as_deref(), post_id, title, content)
+                    .await
+            }
             _ => Err(BlogClientError::InvalidTransport),
         }
     }

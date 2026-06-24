@@ -2,8 +2,8 @@ use reqwest::StatusCode;
 use serde::de::DeserializeOwned;
 
 use crate::{
-    error::BlogClientError,
-    AuthResponse, CreatePostRequest, ListPostsResponse, LoginRequest, Post, RegisterRequest, UpdatePostRequest,
+    error::BlogClientError, AuthResponse, CreatePostRequest, ListPostsResponse, LoginRequest, Post,
+    RegisterRequest, UpdatePostRequest,
 };
 
 #[derive(Clone)]
@@ -100,7 +100,11 @@ impl HttpBlogClient {
         parse_json_response(response).await
     }
 
-    pub async fn delete_post(&self, token: Option<&str>, post_id: i64) -> Result<(), BlogClientError> {
+    pub async fn delete_post(
+        &self,
+        token: Option<&str>,
+        post_id: i64,
+    ) -> Result<(), BlogClientError> {
         let response = self
             .client
             .delete(format!("{}/api/posts/{}", self.base_url, post_id))

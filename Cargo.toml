@@ -15,7 +15,6 @@ version = "0.1.0"
 [workspace.dependencies]
 actix-cors = "0.7"
 actix-web = "4.9"
-actix-web-httpauth = "0.8"
 anyhow = "1"
 argon2 = "0.5"
 chrono = { version = "0.4", features = ["serde"] }

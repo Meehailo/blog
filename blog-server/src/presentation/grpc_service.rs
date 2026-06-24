@@ -6,12 +6,16 @@ use crate::{
     application::{auth_service::AuthService, blog_service::BlogService as ApplicationBlogService},
     domain::{
         error::AppError,
-        post::{CreatePostRequest as DomainCreatePostRequest, Post, UpdatePostRequest as DomainUpdatePostRequest},
-        user::{LoginRequest as DomainLoginRequest, PublicUser, RegisterRequest as DomainRegisterRequest},
+        post::{
+            CreatePostRequest as DomainCreatePostRequest, Post,
+            UpdatePostRequest as DomainUpdatePostRequest,
+        },
+        user::{
+            LoginRequest as DomainLoginRequest, PublicUser,
+            RegisterRequest as DomainRegisterRequest,
+        },
     },
-    infrastructure::{
-        jwt::{Claims, JwtService},
-    },
+    infrastructure::jwt::{Claims, JwtService},
 };
 
 pub mod proto {
@@ -20,8 +24,9 @@ pub mod proto {
 
 use proto::{
     blog_service_server::{BlogService, BlogServiceServer},
-    AuthResponse, CreatePostRequest, DeletePostRequest, DeletePostResponse, GetPostRequest, ListPostsRequest,
-    ListPostsResponse, LoginRequest, PostResponse, RegisterRequest, UpdatePostRequest, User,
+    AuthResponse, CreatePostRequest, DeletePostRequest, DeletePostResponse, GetPostRequest,
+    ListPostsRequest, ListPostsResponse, LoginRequest, PostResponse, RegisterRequest,
+    UpdatePostRequest, User,
 };
 
 pub struct BlogGrpcService {
@@ -47,7 +52,10 @@ impl BlogGrpcService {
         BlogServiceServer::new(self)
     }
 
-    fn claims_from_metadata<RequestMessage>(&self, request: &Request<RequestMessage>) -> Result<Claims, Status> {
+    fn claims_from_metadata<RequestMessage>(
+        &self,
+        request: &Request<RequestMessage>,
+    ) -> Result<Claims, Status> {
         let authorization_header = request
             .metadata()
             .get("authorization")
@@ -57,7 +65,9 @@ impl BlogGrpcService {
 
         let token = authorization_header
             .strip_prefix("Bearer ")
-            .ok_or_else(|| Status::unauthenticated("authorization metadata must use Bearer token"))?;
+            .ok_or_else(|| {
+                Status::unauthenticated("authorization metadata must use Bearer token")
+            })?;
 
         self.jwt_service
             .verify_token(token)
@@ -88,7 +98,10 @@ impl BlogService for BlogGrpcService {
         }))
     }
 
-    async fn login(&self, request: Request<LoginRequest>) -> Result<Response<AuthResponse>, Status> {
+    async fn login(
+        &self,
+        request: Request<LoginRequest>,
+    ) -> Result<Response<AuthResponse>, Status> {
         let request = request.into_inner();
         let response = self
             .auth_service
@@ -190,7 +203,11 @@ impl BlogService for BlogGrpcService {
         request: Request<ListPostsRequest>,
     ) -> Result<Response<ListPostsResponse>, Status> {
         let request = request.into_inner();
-        let limit = if request.limit == 0 { 10 } else { request.limit };
+        let limit = if request.limit == 0 {
+            10
+        } else {
+            request.limit
+        };
         let offset = request.offset;
 
         let response = self
@@ -234,7 +251,7 @@ fn app_error_to_status(error: AppError) -> Status {
     match error {
         AppError::InvalidCredentials | AppError::Jwt(_) => Status::unauthenticated(error_message),
         AppError::UserAlreadyExists => Status::already_exists(error_message),
-        AppError::UserNotFound | AppError::PostNotFound => Status::not_found(error_message),
+        AppError::PostNotFound => Status::not_found(error_message),
         AppError::Forbidden => Status::permission_denied(error_message),
         AppError::Validation(message) => Status::invalid_argument(message),
         AppError::Database(database_error) => {
