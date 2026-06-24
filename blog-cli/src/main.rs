@@ -101,11 +101,17 @@ async fn main() -> anyhow::Result<()> {
             let post = blog_client.get_post(post_id).await?;
             print_json(&post)?;
         }
-        Commands::Update { post_id, title, content } => {
+        Commands::Update {
+            post_id,
+            title,
+            content,
+        } => {
             let existing_post = blog_client.get_post(post_id).await?;
             let updated_title = title.unwrap_or(existing_post.title);
             let updated_content = content.unwrap_or(existing_post.content);
-            let post = blog_client.update_post(post_id, &updated_title, &updated_content).await?;
+            let post = blog_client
+                .update_post(post_id, &updated_title, &updated_content)
+                .await?;
             print_json(&post)?;
         }
         Commands::Delete { post_id } => {
@@ -156,7 +162,9 @@ fn save_token(token: &str) -> anyhow::Result<()> {
     fs::write(token_file_path(), token).context("failed to save token")
 }
 
-fn print_json<SerializableValue: serde::Serialize>(value: &SerializableValue) -> anyhow::Result<()> {
+fn print_json<SerializableValue: serde::Serialize>(
+    value: &SerializableValue,
+) -> anyhow::Result<()> {
     println!("{}", serde_json::to_string_pretty(value)?);
     Ok(())
 }

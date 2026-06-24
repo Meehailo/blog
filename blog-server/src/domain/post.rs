@@ -12,27 +12,6 @@ pub struct Post {
     pub updated_at: DateTime<Utc>,
 }
 
-
-impl Post {
-    pub fn new(
-        id: i64,
-        title: String,
-        content: String,
-        author_id: i64,
-        created_at: DateTime<Utc>,
-        updated_at: DateTime<Utc>,
-    ) -> Self {
-        Self {
-            id,
-            title,
-            content,
-            author_id,
-            created_at,
-            updated_at,
-        }
-    }
-}
-
 #[derive(Debug, Clone, Deserialize)]
 pub struct CreatePostRequest {
     pub title: String,

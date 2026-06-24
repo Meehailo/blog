@@ -4,9 +4,6 @@ pub type AppResult<T> = Result<T, AppError>;
 
 #[derive(Debug, Error)]
 pub enum AppError {
-    #[error("user not found")]
-    UserNotFound,
-
     #[error("user already exists")]
     UserAlreadyExists,
 

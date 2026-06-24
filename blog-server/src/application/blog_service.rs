@@ -70,7 +70,9 @@ fn validate_post_fields(title: &str, content: &str) -> AppResult<()> {
     }
 
     if content.trim().is_empty() {
-        return Err(AppError::Validation("content must not be empty".to_string()));
+        return Err(AppError::Validation(
+            "content must not be empty".to_string(),
+        ));
     }
 
     Ok(())

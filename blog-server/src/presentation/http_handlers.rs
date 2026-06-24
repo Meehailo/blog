@@ -1,4 +1,4 @@
-use actix_web::{web, HttpMessage, HttpRequest, HttpResponse};
+use actix_web::{web, HttpRequest, HttpResponse};
 use serde::Deserialize;
 
 use crate::{
@@ -8,7 +8,8 @@ use crate::{
         post::{CreatePostRequest, UpdatePostRequest},
         user::{LoginRequest, RegisterRequest},
     },
-    presentation::middleware::AuthenticatedUser,
+    infrastructure::jwt::JwtService,
+    presentation::middleware::authenticated_user_from_request,
 };
 
 #[derive(Debug, Deserialize)]
@@ -20,7 +21,7 @@ pub struct PaginationQuery {
 const DEFAULT_POSTS_LIMIT: i64 = 10;
 const DEFAULT_POSTS_OFFSET: i64 = 0;
 
-pub fn configure_public_routes(config: &mut web::ServiceConfig) {
+pub fn configure_routes(config: &mut web::ServiceConfig) {
     config
         .route("/health", web::get().to(health))
         .service(
@@ -31,17 +32,11 @@ pub fn configure_public_routes(config: &mut web::ServiceConfig) {
         .service(
             web::scope("/api/posts")
                 .route("", web::get().to(list_posts))
-                .route("/{post_id}", web::get().to(get_post)),
+                .route("", web::post().to(create_post))
+                .route("/{post_id}", web::get().to(get_post))
+                .route("/{post_id}", web::put().to(update_post))
+                .route("/{post_id}", web::delete().to(delete_post)),
         );
-}
-
-pub fn configure_protected_routes(config: &mut web::ServiceConfig) {
-    config.service(
-        web::scope("/api/posts")
-            .route("", web::post().to(create_post))
-            .route("/{post_id}", web::put().to(update_post))
-            .route("/{post_id}", web::delete().to(delete_post)),
-    );
 }
 
 pub async fn health() -> HttpResponse {
@@ -70,13 +65,15 @@ pub async fn login(
 
 pub async fn create_post(
     http_request: HttpRequest,
+    jwt_service: web::Data<JwtService>,
     blog_service: web::Data<BlogService>,
     request: web::Json<CreatePostRequest>,
 ) -> HttpResponse {
-    let authenticated_user = match authenticated_user_from_request(&http_request) {
-        Ok(authenticated_user) => authenticated_user,
-        Err(response) => return response,
-    };
+    let authenticated_user =
+        match authenticated_user_from_request(&http_request, jwt_service.get_ref()) {
+            Ok(authenticated_user) => authenticated_user,
+            Err(error) => return app_error_to_http_response(error),
+        };
 
     match blog_service
         .create_post(authenticated_user.user_id, request.into_inner())
@@ -99,17 +96,23 @@ pub async fn get_post(
 
 pub async fn update_post(
     http_request: HttpRequest,
+    jwt_service: web::Data<JwtService>,
     blog_service: web::Data<BlogService>,
     post_id: web::Path<i64>,
     request: web::Json<UpdatePostRequest>,
 ) -> HttpResponse {
-    let authenticated_user = match authenticated_user_from_request(&http_request) {
-        Ok(authenticated_user) => authenticated_user,
-        Err(response) => return response,
-    };
+    let authenticated_user =
+        match authenticated_user_from_request(&http_request, jwt_service.get_ref()) {
+            Ok(authenticated_user) => authenticated_user,
+            Err(error) => return app_error_to_http_response(error),
+        };
 
     match blog_service
-        .update_post(post_id.into_inner(), authenticated_user.user_id, request.into_inner())
+        .update_post(
+            post_id.into_inner(),
+            authenticated_user.user_id,
+            request.into_inner(),
+        )
         .await
     {
         Ok(post) => HttpResponse::Ok().json(post),
@@ -119,13 +122,15 @@ pub async fn update_post(
 
 pub async fn delete_post(
     http_request: HttpRequest,
+    jwt_service: web::Data<JwtService>,
     blog_service: web::Data<BlogService>,
     post_id: web::Path<i64>,
 ) -> HttpResponse {
-    let authenticated_user = match authenticated_user_from_request(&http_request) {
-        Ok(authenticated_user) => authenticated_user,
-        Err(response) => return response,
-    };
+    let authenticated_user =
+        match authenticated_user_from_request(&http_request, jwt_service.get_ref()) {
+            Ok(authenticated_user) => authenticated_user,
+            Err(error) => return app_error_to_http_response(error),
+        };
 
     match blog_service
         .delete_post(post_id.into_inner(), authenticated_user.user_id)
@@ -149,14 +154,6 @@ pub async fn list_posts(
     }
 }
 
-fn authenticated_user_from_request(http_request: &HttpRequest) -> Result<AuthenticatedUser, HttpResponse> {
-    http_request
-        .extensions()
-        .get::<AuthenticatedUser>()
-        .cloned()
-        .ok_or_else(|| HttpResponse::Unauthorized().body("authenticated user is missing"))
-}
-
 fn app_error_to_http_response(error: AppError) -> HttpResponse {
     let error_message = error.to_string();
 
@@ -165,13 +162,15 @@ fn app_error_to_http_response(error: AppError) -> HttpResponse {
         AppError::InvalidCredentials | AppError::Jwt(_) => {
             HttpResponse::Unauthorized().body(error_message)
         }
-        AppError::UserNotFound | AppError::PostNotFound => HttpResponse::NotFound().body(error_message),
+        AppError::PostNotFound => HttpResponse::NotFound().body(error_message),
         AppError::Forbidden => HttpResponse::Forbidden().body(error_message),
         AppError::Validation(message) => HttpResponse::BadRequest().body(message),
         AppError::Database(database_error) => {
             tracing::error!(error = %database_error, "database error in http handler");
             HttpResponse::InternalServerError().body("database error")
         }
-        AppError::PasswordHash => HttpResponse::InternalServerError().body("password hashing error"),
+        AppError::PasswordHash => {
+            HttpResponse::InternalServerError().body("password hashing error")
+        }
     }
 }
